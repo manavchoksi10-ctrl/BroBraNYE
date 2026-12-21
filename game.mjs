@@ -4,9 +4,11 @@ const initial = {
   people: [], next: 9,
   preds: ['Who is most likely to puke first?', 'Who will fall asleep first?', 'Who will give an unexpectedly emo speech?', 'Who will encourage the most shots?', 'Who will be first on the dance floor?', 'Who is most likely to lose their phone?', 'Who will still be partying at sunrise?', 'Who will text their ex after midnight?'].map((text, i) => ({ id: i + 1, text, votes: {} }))
 };
-const store = getStore('midnight-predictions');
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 export default async (req) => {
+  // Resolve Netlify Blobs credentials for each invocation. Keeping this store
+  // at module scope can retain an expired token across warm function instances.
+  const store = getStore('midnight-predictions');
   if (req.method === 'GET') return reply(await store.get('game', { type: 'json' }) ?? initial);
   if (req.method !== 'POST') return reply({ error: 'Method not allowed' }, 405);
   let body;
