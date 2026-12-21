@@ -32,6 +32,12 @@ export default async (req) => {
     await store.setJSON('game', data);
     return reply({ ok: true });
   }
+  if (body.action === 'deletePrediction') {
+    const data = await store.get('game', { type: 'json' }) ?? initial;
+    data.preds = data.preds.filter(p => p.id !== body.predictionId);
+    await store.setJSON('game', data);
+    return reply({ ok: true });
+  }
   if (body.action === 'results') {
     const secret = Netlify.env.get('HOST_PASSCODE');
     if (!secret || body.passcode !== secret) return reply({ error: 'Wrong host passcode' }, 401);
