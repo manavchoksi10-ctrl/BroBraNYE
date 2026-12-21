@@ -25,6 +25,12 @@ export default async (req) => {
     await store.setJSON('game', data);
     return reply({ ok: true });
   }
+  if (body.action === 'deletePerson') {
+    const data = await store.get('game', { type: 'json' }) ?? initial;
+    const person = data.people.find(n => n.toLowerCase() === String(body.value).trim().toLowerCase());
+    if (person) { data.people = data.people.filter(n => n !== person); for (const p of data.preds) delete p.votes[person]; }
+    await store.setJSON('game', data); return reply({ ok: true });
+  }
   if (body.action === 'addPerson' || body.action === 'addPrediction') {
     const data = await store.get('game', { type: 'json' }) ?? initial;
     const value = typeof body.value === 'string' ? body.value.trim().slice(0, body.action === 'addPerson' ? 24 : 100) : '';
@@ -39,6 +45,20 @@ export default async (req) => {
     data.preds = data.preds.filter(p => p.id !== body.predictionId);
     await store.setJSON('game', data);
     return reply({ ok: true });
+  }
+  if (body.action === 'move') {
+    const data = await store.get('game', { type: 'json' }) ?? initial;
+    const list = body.kind === 'person' ? data.people : data.preds;
+    const from = list.findIndex(x => (body.kind === 'person' ? x : x.id) === body.id);
+    const to = from + Number(body.direction);
+    if (from >= 0 && to >= 0 && to < list.length) [list[from], list[to]] = [list[to], list[from]];
+    await store.setJSON('game', data); return reply({ ok: true });
+  }
+  if (body.action === 'start') {
+    const secret = Netlify.env.get('HOST_PASSCODE');
+    if (!secret || body.passcode !== secret) return reply({ error: 'Enter the host passcode to start predictions' }, 401);
+    const data = await store.get('game', { type: 'json' }) ?? initial;
+    data.startedAt = Date.now(); await store.setJSON('game', data); return reply({ ok: true, startedAt: data.startedAt });
   }
   if (body.action === 'results') {
     const secret = Netlify.env.get('HOST_PASSCODE');
